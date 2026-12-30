@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Platformer</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#172033;color:#fff;font-family:Arial,sans-serif;display:grid;place-items:center;min-height:100vh}
+main{width:min(100vw,960px);padding:12px}h1{font-size:22px;margin:0 0 8px}canvas{display:block;width:100%;height:auto;background:#8ac8f0;border:3px solid #27334c;border-radius:8px;touch-action:none}
+p{font-size:14px;color:#d4dced;margin:8px 2px}.keys{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+button{font-size:18px;font-weight:bold;color:#fff;background:#344665;border:0;border-radius:9px;padding:12px 18px;touch-action:none;min-width:68px}
+</style>
+</head>
+<body><main>
+<h1>PLATFORMER</h1>
+<canvas id="game" width="960" height="540" aria-label="Platformer game"></canvas>
+<p>Move: ← → or A / D &nbsp; Jump: Space / ↑ / W &nbsp; Restart after game over: R</p>
+<div class="keys"><button id="left">◀</button><button id="right">▶</button><button id="jump">JUMP</button></div>
+</main>
+<script>
+"use strict";
+const W=960,H=540,T=45,PW=28,PH=40,WHITE="#f5f5f5",GOLD="#ffd228";
+const LEVELS=[
+{ground:[[0,12],[15,26],[29,40],[43,56]],plats:[[7,8,3],[20,8,3],[23,6,2],[33,8,3]],movers:[],spikes:[[19,1],[36,2],[48,2]],enemies:[9,23,33,51],flag:53,coins:[[8,7],[13,7],[21,7],[24,5],[27,7],[34,7],[41,7],[49,7]]},
+{ground:[[0,8],[11,18],[28,34],[38,45],[55,66]],plats:[],movers:[[19,9,5],[46,9,5]],spikes:[[14,2],[31,1],[41,2],[59,2],[63,1]],enemies:[6,16,32,43,61],flag:64,coins:[[9,7],[15,7],[23,7],[36,7],[42,7],[50,7],[60,7]]},
+{ground:[[0,7],[38,44],[62,72]],plats:[[9,9,2],[13,8,2],[17,7,2],[21,8,2],[25,7,1],[29,8,2],[34,9,2],[47,9,2],[51,8,1],[55,7,2],[59,8,1]],movers:[],spikes:[[41,1],[69,1]],saws:[[20,7,2],[32.5,8,2],[53.5,7,2],[67,8,1.5]],enemies:[40,65],flag:70,coins:[[14,6],[18,5],[25,5],[30,6],[48,7],[56,5]]},
+{ground:[[0,6],[30,36],[60,70]],plats:[],movers:[[38,8,5]],crumble:[[8,9,2],[12,8,2],[16,7,2],[20,8,2],[24,9,2],[27,9,1],[48,7,1],[51,8,1],[54,7,1],[57,8,1]],spikes:[[33,1],[63,2]],saws:[[23,6,2],[53,5.5,2]],enemies:[34,66],flag:68,coins:[[13,6],[17,5],[25,7],[48,5],[54,5]]},
+{ground:[[0,6],[9,20],[34,46],[62,80]],plats:[],movers:[[21,9,3],[53,8,3]],crumble:[[29,8,1],[32,9,1],[48,8,1],[51,7,1],[60,9,1]],spikes:[[12,2],[16,2],[37,2],[42,2],[65,2],[70,1],[73,2]],saws:[[40,7,2],[50,6,2],[68,8,1.5]],enemies:[18,40,76],flag:78,coins:[[13,7],[29,6],[40,8],[51,5],[71,7]]},
+{ground:[[0,22]],plats:[[2,8,3],[17,8,3]],movers:[],spikes:[],coins:[],enemies:[],flag:999,boss:"king"},
+{ground:[[0,5],[38,42],[70,80]],plats:[],movers:[],crumble:[[7,9,1],[10,8,1],[13,7,1],[16,8,1],[19,7,1],[22,6,1],[25,7,1],[29,8,1],[32,9,1],[35,8,1],[44,8,1],[47,7,1],[50,8,1],[54,8,1],[57,7,1],[60,6,1],[63,7,1],[67,8,1]],spikes:[[40,1],[73,1],[77,2]],saws:[[12,6,2],[27.5,7,2],[52.5,6,2],[65.5,7,2],[75,8,1.5]],enemies:[41,72],flag:79,coins:[[22,4],[41,7],[60,4]]},
+{ground:[[0,5],[26,29],[55,58],[80,90]],plats:[],movers:[[6,8,5],[15,7,5,1],[30,8,5],[39,7,5,1],[48,8,3],[59,9,4],[73,8,3]],crumble:[[68,8,1],[71,7,1]],spikes:[[84,2]],saws:[[10,6,2],[19,5,2],[34,6,2],[43,5,2],[56.5,8,1.5],[70,5.5,2],[83,8,1.5]],enemies:[27,82,87],flag:89,coins:[[15,5],[39,5],[71,5]]},
+{ground:[[0,4],[16,24],[44,47],[66,74],[92,100]],plats:[],movers:[[25,9,4],[33,8,4,1],[75,8,4],[86,8,3]],crumble:[[6,8,1],[9,7,1],[12,8,1],[42,8,1],[49,8,1],[52,7,1],[55,6,1],[58,7,1],[61,8,1],[64,9,1],[84,7,1]],spikes:[[18,2],[21,2],[68,2],[71,1],[96,2]],saws:[[11,7,2],[45.5,8,1.5],[50.5,6,2],[57,5,2],[63,7,2],[80,5.5,2],[95,8,1.5]],enemies:[23,73,98],flag:99,coins:[[9,5],[55,4],[84,5]]},
+{ground:[[0,22]],plats:[[8,8,4]],movers:[],spikes:[],coins:[],enemies:[],flag:999,boss:"mini"}
+];
+// Original inserts mini-boss at index 4, shifting later levels.
+LEVELS.splice(4,0,LEVELS.pop());
+LEVELS[10]={ground:[[0,22]],plats:[[2,8,3],[17,8,3]],movers:[],spikes:[],coins:[],enemies:[],flag:999,boss:"king"};
+const canvas=document.getElementById("game"),ctx=canvas.getContext("2d");
+const keys={left:false,right:false,jump:false};let game;
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)), rect=(x,y,w,h)=>({x,y,w,h,right:x+w,bottom:y+h});
+function hit(a,b){return a.x<b.right&&a.x+a.w>b.x&&a.y<b.bottom&&a.y+a.h>b.y}
+function levelData(d){return {solids:d.ground.map(([a,b])=>rect(a*T,10*T,(b-a)*T,2*T)),plats:d.plats.map(([x,y,w])=>rect(x*T,y*T,w*T,18)),movers:d.movers.map(([x,y,n,flip])=>({x:(x+(flip? n:0))*T,y:y*T,left:x*T,right:(x+n)*T,dir:flip?-1:1})),spikes:d.spikes.map(([x,w])=>rect(x*T+6,10*T-16,w*T-12,16)),coins:(d.coins||[]).map(([x,y])=>({x:x*T+T/2,y:y*T+T/2})),enemies:(d.enemies||[]).map(x=>({x:x*T,y:10*T-30,dir:-1})),flag:d.flag*T,saws:d.saws||[],crumble:(d.crumble||[]).map(([x,y,w])=>({r:rect(x*T,y*T,w*T,18),timer:null})),boss:d.boss?{king:d.boss!=="mini",hp:d.boss==="mini"?3:6,full:d.boss==="mini"?3:6,x:16*T,y:10*T-(d.boss==="mini"?60:80),vx:0,vy:0,cool:2,safe:0,shots:[]}:null,width:d.ground.at(-1)[1]*T};}
+class Game{
+constructor(n=0){this.number=n;this.lives=3;this.score=0;this.state="play";this.bits=[];this.clock=0;this.cam=0;this.load()}
+load(){this.lv=levelData(LEVELS[this.number]);this.banner=1.8;this.startScore=this.score;this.respawn()}
+respawn(){this.x=T;this.y=8*T;this.vx=this.vy=this.coyote=this.buffer=this.run=0;this.facing=1;this.ground=false;this.riding=null;this.cam=0}
+burst(x,y,color,n=12){for(let i=0;i<n;i++)this.bits.push({x,y,vx:Math.random()*320-160,vy:Math.random()*-300+40,life:.5,color})}
+die(){this.burst(this.x+PW/2,Math.min(this.y+PH/2,H-20),"#ff5a5a",25);this.lives--;if(this.lives<=0)this.state="over";else{this.score=this.startScore;this.load();this.banner=.7}}
+advance(){this.number++;this.lives=3;if(this.number===LEVELS.length)this.state="won";else this.load()}
+touches(r){return hit({x:this.x,y:this.y,w:PW,h:PH},r)}
+sawPos(x,row,swing){return{x:x*T,y:row*T+Math.sin(this.clock*(1.8+this.number*.22)+x)*swing*T}}
+near(p,r){let x=clamp(p.x,this.x,this.x+PW),y=clamp(p.y,this.y,this.y+PH);return Math.hypot(x-p.x,y-p.y)<r}
+update(dt){
+this.clock+=dt;this.banner-=dt;
+for(const b of this.bits){b.y+=700*dt;b.x+=b.vx*dt;b.y+=b.vy*dt;b.life-=dt}this.bits=this.bits.filter(b=>b.life>0);
+if(this.state!=="play")return;const lv=this.lv;
+lv.movers.forEach((m,i)=>{let dx=100*m.dir*dt;m.x+=dx;if(m.x>=m.right*T)m.dir=-1;if(m.x<=m.left*T)m.dir=1;if(this.riding===i)this.x+=dx});
+let move=(keys.right||keys.d?1:0)-(keys.left||keys.a?1:0);if(move)this.facing=move;
+let accel=(this.ground?3200:2400)*dt;this.vx+=clamp(move*300-this.vx,-accel,accel);
+this.coyote=this.ground?.07:this.coyote-dt;this.buffer-=dt;if(this.buffer>0&&this.coyote>0){this.vy=-920;this.buffer=this.coyote=0}
+this.vy=Math.min(1100,this.vy+(this.vy<0?3000:3800)*dt);
+this.x=clamp(this.x+this.vx*dt,0,lv.width-PW);
+for(const s of lv.solids)if(this.touches(s)){this.x=this.vx>0?s.x-PW:s.right;this.vx=0}
+let oldBottom=this.y+PH;this.y+=this.vy*dt;this.ground=false;this.riding=null;
+for(const s of lv.solids)if(this.touches(s)){if(this.vy>0){this.y=s.y-PH;this.ground=true}else this.y=s.bottom;this.vy=0}
+let ledges=[...lv.plats.map(p=>[null,p]),...lv.movers.map((m,i)=>[i,rect(m.x,m.y,3*T,18)])];
+for(const [i,p] of ledges)if(this.vy>=0&&oldBottom<=p.y+2&&this.touches(p)){this.y=p.y-PH;this.vy=0;this.ground=true;this.riding=i}
+for(const c of lv.crumble){let r=c.r;if(c.timer!==null){c.timer-=dt;if(c.timer<0)r.y+=600*dt}if(this.vy>=0&&(c.timer===null||c.timer>0)&&oldBottom<=r.y+2&&this.touches(r)){this.y=r.y-PH;this.vy=0;this.ground=true;if(c.timer===null)c.timer=.35}}
+if(this.ground&&move)this.run+=dt*16;
+lv.coins=lv.coins.filter(c=>{if(Math.hypot(c.x-(this.x+PW/2),c.y-(this.y+PH/2))<32){this.score++;this.burst(c.x,c.y,GOLD,8);return false}return true});
+if(this.y>H||lv.spikes.some(s=>this.touches(s)))return this.die();
+for(const saw of lv.saws)if(this.near(this.sawPos(...saw),17))return this.die();
+if(lv.boss){this.updateBoss(dt);let b=lv.boss;if(b.shots.some(q=>this.near(q.p,11)))return this.die();let br=rect(b.x,b.y,b.king?90:70,b.king?80:60);if(b.safe<=0&&this.touches(br)){if(this.vy>0&&this.y+PH-b.y<35){b.hp--;b.safe=1.3;b.cool=1;this.vy=-850;this.burst(this.x+PW/2,this.y+PH,GOLD,20);if(!b.hp)return this.advance()}else return this.die()}}
+for(const e of lv.enemies){e.x+=(80+11*this.number)*e.dir*dt;let front=e.x+(e.dir>0?32:0);if(!lv.solids.some(s=>s.x<front&&front<s.right))e.dir*=-1;if(this.touches(rect(e.x,e.y,32,30))){if(this.vy>0&&this.y+PH-e.y<22){lv.enemies=lv.enemies.filter(q=>q!==e);this.vy=-620;this.burst(e.x+16,e.y+15,"#965abe")}else return this.die()}}
+if(this.x+PW>lv.flag)this.advance();
+}
+updateBoss(dt){let b=this.lv.boss,king=b.king,w=king?90:70,h=king?80:60,rage=b.full-b.hp,floor=10*T-h,cx=b.x+w/2;b.cool-=dt;b.safe-=dt;if(b.y>=floor&&b.vy>=0){b.vx=Math.sign((this.x+PW/2)-cx)*((king?80:65)+25*rage);if(b.cool<=0){b.cool=Math.max(.9,(king?2.1:2.5)-.25*rage);let move=["leap"];if(king||rage)move.push("spit");if(king&&rage>=3)move.push("rain");let m=move[Math.floor(Math.random()*move.length)];if(m==="leap"){b.vy=-950;b.vx=((this.x+PW/2)-cx)*1.3}else if(m==="spit"){let dx=this.x+PW/2-cx,dy=this.y+PH/2-(b.y+h*.45),len=Math.hypot(dx,dy)||1;for(let a of (king&&rage>=2?[-18,0,18]:[0])){let rad=a*Math.PI/180,sx=dx/len,sy=dy/len;b.shots.push({p:{x:cx,y:b.y+h*.45},vx:(sx*Math.cos(rad)-sy*Math.sin(rad))*(250+25*rage),vy:(sx*Math.sin(rad)+sy*Math.cos(rad))*(250+25*rage)})}}else for(let i=0;i<6;i++)b.shots.push({p:{x:30+Math.random()*(22*T-60),y:-10+Math.random()*40},vx:0,vy:230})}}b.x=clamp(b.x+b.vx*dt,0,22*T-w);let airborne=b.y<floor;b.vy+=2400*dt;b.y+=b.vy*dt;if(b.y>=floor){b.y=floor;if(airborne){for(let side of [-1,1])b.shots.push({p:{x:b.x+w/2+side*w*.55,y:10*T-13},vx:side*(270+20*rage),vy:0});b.vy=0}}for(let q of b.shots){q.p.x+=q.vx*dt;q.p.y+=q.vy*dt}b.shots=b.shots.filter(q=>q.p.x>-20&&q.p.x<22*T+20&&q.p.y>-20&&q.p.y<10*T)}
+draw(){
+const c=ctx,lv=this.lv,target=clamp(this.x-W*.4,0,lv.width-W);this.cam+=(target-this.cam)*Math.min(1,1/60*8);let cam=this.cam;
+let g=c.createLinearGradient(0,0,0,H);g.addColorStop(0,"#6eb4f0");g.addColorStop(1,"#c8eaff");c.fillStyle=g;c.fillRect(0,0,W,H);
+for(let i=0;i<8;i++){let x=(i*330-cam*.2)%(W+300)-150;c.fillStyle=WHITE;for(let [dx,r] of [[0,22],[28,30],[60,20]]){c.beginPath();c.arc(x+dx,70+(i*53)%130,r,0,Math.PI*2);c.fill()}}
+for(let i=0;i<6;i++){let x=(i*380-cam*.5)%(W+500)-250;c.fillStyle="#5fa56e";c.beginPath();c.arc(x,560,170+(i%3)*35,Math.PI,Math.PI*2);c.fill()}
+for(let s of lv.solids){c.fillStyle="#785032";c.fillRect(s.x-cam,s.y,s.w,s.h);c.fillStyle="#46aa46";c.fillRect(s.x-cam,s.y,s.w,14);c.fillStyle="#5f3e28";for(let x=s.x+20;x<s.right-8;x+=37){c.beginPath();c.arc(x-cam,s.y+32+x%23,5,0,Math.PI*2);c.fill()}}
+for(let p of lv.plats){c.fillStyle="#a56e3c";c.fillRect(p.x-cam,p.y,p.w,18);c.fillStyle="#d2a064";c.fillRect(p.x-cam,p.y,p.w,5)}
+for(let m of lv.movers){c.fillStyle="#5a698c";c.fillRect(m.x-cam,m.y,3*T,18);for(let k=0;k<3;k++){c.fillStyle=GOLD;c.beginPath();c.arc(m.x-cam+T*k+T/2,m.y+9,4,0,Math.PI*2);c.fill()}}
+for(let s of lv.spikes){c.fillStyle="#cbd0d9";for(let x=s.x;x<s.right-10;x+=14){c.beginPath();c.moveTo(x-cam,s.bottom);c.lineTo(x-cam+7,s.y);c.lineTo(x-cam+14,s.bottom);c.fill()}}
+for(let q of lv.coins){let w=3+Math.abs(Math.sin(this.clock*4+q.x))*17;c.fillStyle=GOLD;c.beginPath();c.ellipse(q.x-cam,q.y,w/2,11,0,0,Math.PI*2);c.fill();c.strokeStyle="#be8c14";c.stroke()}
+for(let e of lv.enemies){let z=Math.sin(this.clock*9+e.x*.1)*3;c.fillStyle="#8246be";c.beginPath();c.ellipse(e.x-cam-z/2,e.y+z,32+z,30-z,0,0,Math.PI*2);c.fill();for(let off of [10,22]){c.fillStyle=WHITE;c.beginPath();c.arc(e.x-cam+off+e.dir*3,e.y+12,5,0,Math.PI*2);c.fill();c.fillStyle="#141414";c.beginPath();c.arc(e.x-cam+off+e.dir*5,e.y+12,2,0,Math.PI*2);c.fill()}}
+for(let q of lv.crumble){c.fillStyle="#b95541";c.fillRect(q.r.x-cam,q.r.y,q.r.w,18);c.strokeStyle="#5a281e";for(let x=q.r.x+12;x<q.r.right-6;x+=22){c.beginPath();c.moveTo(x-cam,q.r.y);c.lineTo(x-cam+8,q.r.y+17);c.stroke()}}
+for(let saw of lv.saws){let p=this.sawPos(...saw);c.save();c.translate(p.x-cam,p.y);c.rotate(this.clock*8);c.fillStyle="#c0c5ce";for(let i=0;i<16;i++){c.beginPath();c.moveTo(0,0);c.lineTo(i%2?22:15,-5);c.lineTo(i%2?22:15,5);c.fill()}c.fillStyle="#5a5a64";c.beginPath();c.arc(0,0,6,0,Math.PI*2);c.fill();c.restore()}
+if(lv.boss)this.drawBoss(cam);
+let fx=lv.flag-cam;c.strokeStyle="#eee";c.lineWidth=6;c.beginPath();c.moveTo(fx,10*T);c.lineTo(fx,6*T);c.stroke();c.fillStyle="#e63c3c";let wave=Math.sin(this.clock*5)*5;c.beginPath();c.moveTo(fx,6*T);c.lineTo(fx+55,6*T+16+wave);c.lineTo(fx,6*T+32);c.fill();
+if(this.state==="play")this.drawHero(cam);
+for(let b of this.bits){c.fillStyle=b.color;c.beginPath();c.arc(b.x-cam,b.y,2+b.life*5,0,Math.PI*2);c.fill()}
+c.fillStyle="#142036";c.font="bold 22px Arial";c.fillText(`Level ${Math.min(this.number+1,LEVELS.length)}/${LEVELS.length}   Coins ${this.score}   Lives ${this.lives}`,14,30);
+let msg=this.state==="won"?"YOU BEAT THE BLOB KING!  (press R)":this.state==="over"?"GAME OVER  (R to start from level 1)":this.banner>0?(lv.boss?`${lv.boss.king?"FINAL":"MINI"} BOSS: stomp him ${lv.boss.full} times!`:`LEVEL ${this.number+1}`):"";
+if(msg){c.font="bold 36px Arial";c.textAlign="center";c.fillStyle="#1e2338";c.fillRect(100,H/3-40,760,65);c.fillStyle=GOLD;c.fillText(msg,W/2,H/3+5);c.textAlign="left"}
+}
+drawBoss(cam){let b=this.lv.boss,w=b.king?90:70,h=b.king?80:60,c=ctx;c.fillStyle="#ff7814";for(let q of b.shots){c.beginPath();c.arc(q.p.x-cam,q.p.y,13,0,Math.PI*2);c.fill();c.fillStyle="#ffe65a";c.beginPath();c.arc(q.p.x-cam,q.p.y,6,0,Math.PI*2);c.fill();c.fillStyle="#ff7814"}c.fillStyle=b.safe>0&&Math.floor(this.clock*12)%2?"#fff":b.king?"#5a1e82":"#285aa0";c.beginPath();c.ellipse(b.x-cam+w/2,b.y+h/2,w/2,h/2,0,0,Math.PI*2);c.fill();for(let side of [-1,1]){let ex=b.x-cam+w/2+side*w*.21,ey=b.y+h*.4;c.fillStyle=WHITE;c.beginPath();c.arc(ex,ey,w/8,0,Math.PI*2);c.fill();c.fillStyle="#c80000";c.beginPath();c.arc(ex,ey,w/18,0,Math.PI*2);c.fill()}c.fillStyle="#3c0000";c.fillRect(W/2-150,40,300,18);c.fillStyle="#e63232";c.fillRect(W/2-150,40,300*b.hp/b.full,18)}
+drawHero(cam){let c=ctx,x=this.x-cam+PW/2,y=this.y,f=this.facing,swing=this.ground&&Math.abs(this.vx)>20?Math.sin(this.run)*8:(this.ground?0:6);c.strokeStyle="#2d3250";c.lineWidth=7;for(let s of [-1,1]){let fx=x+s*6+s*swing,fy=y+PH-3;c.beginPath();c.moveTo(x+s*5,y+28);c.lineTo(fx,fy);c.stroke();c.fillStyle="#1e1e1e";c.beginPath();c.arc(fx+f*2,fy,4,0,Math.PI*2);c.fill()}let flap=Math.sin(this.clock*12)*4;c.fillStyle="#fa8228";c.beginPath();c.moveTo(x,y+15);c.lineTo(x-f*26,y+14+flap);c.lineTo(x,y+21);c.fill();c.fillStyle="#1e968c";c.beginPath();c.roundRect(x-10,y+14,20,17,6);c.fill();c.fillStyle="#e8b48c";c.beginPath();c.arc(x,y+9,10,0,Math.PI*2);c.fill();c.fillStyle="#4b3223";c.beginPath();c.roundRect(x-10,y-2,20,7,4);c.fill();c.fillStyle="#141414";c.beginPath();c.arc(x+f*5,y+8,2,0,Math.PI*2);c.fill()}
+}
+function frame(now){let dt=Math.min((now-(frame.last||now))/1000,1/45);frame.last=now;game.update(dt);game.draw();requestAnimationFrame(frame)}
+function setKey(k,v){keys[k]=v}
+window.addEventListener("keydown",e=>{if(["ArrowLeft","ArrowRight","ArrowUp"," ","KeyA","KeyD","KeyW"].includes(e.code))e.preventDefault();if(e.code==="ArrowLeft"||e.code==="KeyA")setKey("left",true);if(e.code==="ArrowRight"||e.code==="KeyD")setKey("right",true);if(["Space","ArrowUp","KeyW"].includes(e.code)&&!e.repeat)game.buffer=.12;if(e.code==="KeyR"&&game.state!=="play")game=new Game()});
+window.addEventListener("keyup",e=>{if(e.code==="ArrowLeft"||e.code==="KeyA")setKey("left",false);if(e.code==="ArrowRight"||e.code==="KeyD")setKey("right",false);if(["Space","ArrowUp","KeyW"].includes(e.code))game.vy=Math.max(game.vy,-420)});
+function bindButton(id,k){let b=document.getElementById(id);b.addEventListener("pointerdown",e=>{e.preventDefault();b.setPointerCapture(e.pointerId);if(k==="jump")game.buffer=.12;else setKey(k,true)});for(let ev of ["pointerup","pointercancel","lostpointercapture"])b.addEventListener(ev,()=>{if(k!=="jump")setKey(k,false)})}
+bindButton("left","left");bindButton("right","right");bindButton("jump","jump");
+game=new Game();requestAnimationFrame(frame);
+</script></body></html>
